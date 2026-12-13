@@ -2,8 +2,8 @@
   "use strict";
 
   const DEFAULT_DATA = {
-    version: "20261211.163400",
-    updatedAt: "2026-12-11T16:34:00Z",
+    version: "20261213.102800",
+    updatedAt: "2026-12-13T10:28:00Z",
     defaultLang: "it",
     i18n: {
       it: {
@@ -66,6 +66,7 @@
   let deferredInstallPrompt = null;
   let activeFileHandle = null;
   let latestGeneratedItem = null;
+  let bannerTimeoutId = null;
 
   const $ = (id) => document.getElementById(id);
 
@@ -90,11 +91,15 @@
 
   function showBanner(message, type = "info") {
     const banner = $("status-banner");
+    if (!banner) return;
+    if (bannerTimeoutId) {
+      clearTimeout(bannerTimeoutId);
+    }
     banner.textContent = message;
     banner.className = `status-banner ${type}`;
-    setTimeout(() => {
+    bannerTimeoutId = setTimeout(() => {
       banner.classList.add("hidden");
-    }, 4500);
+    }, 5000);
   }
 
   function arrayBufferToPem(buffer, label) {
@@ -159,14 +164,17 @@
       return;
     }
 
-    if (typeof window.showSaveFilePicker === "function") {
+    const canUseFilePicker =
+      typeof window.showSaveFilePicker === "function" && window.self === window.top;
+
+    if (canUseFilePicker) {
       try {
         const handle = await window.showSaveFilePicker({
           suggestedName: filename,
           types: [
             {
               description: "PEM Key File",
-              accept: { "application/x-pem-file": [".pem"] }
+              accept: { "application/x-pem-file": [".pem"], "text/plain": [".pem"] }
             }
           ]
         });
@@ -176,20 +184,30 @@
         showBanner(`File PEM salvato: ${filename}`, "success");
         return;
       } catch (err) {
-        if (err && err.name === "AbortError") return;
+        if (err && err.name === "AbortError") {
+          showBanner("Salvataggio .pem annullato.", "info");
+          return;
+        }
       }
     }
 
-    const blob = new Blob([pemContent], { type: "application/x-pem-file;charset=utf-8" });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = filename;
-    document.body.appendChild(a);
-    a.click();
-    a.remove();
-    URL.revokeObjectURL(url);
-    showBanner(`File PEM scaricato: ${filename}`, "success");
+    try {
+      const blob = new Blob([pemContent], { type: "application/x-pem-file;charset=utf-8" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = filename;
+      a.rel = "noopener";
+      document.body.appendChild(a);
+      a.click();
+      setTimeout(() => {
+        a.remove();
+        URL.revokeObjectURL(url);
+      }, 250);
+      showBanner(`File PEM scaricato: ${filename}`, "success");
+    } catch (err) {
+      showBanner(`Impossibile salvare il file PEM: ${err.message}`, "error");
+    }
   }
 
   function applyTranslations() {
@@ -326,74 +344,126 @@
 
   function normalizeImportedJson(parsed) {
     const base = structuredClone(DEFAULT_DATA);
+    const safeObj = parsed && typeof parsed === "object" ? parsed : {};
     return {
-      version: typeof parsed.version === "string" ? parsed.version : formatTimestampVersion(),
-      updatedAt: parsed.updatedAt || new Date().toISOString(),
-      defaultLang: parsed.defaultLang || "it",
+      version: typeof safeObj.version === "string" ? safeObj.version : formatTimestampVersion(),
+      updatedAt: typeof safeObj.updatedAt === "string" ? safeObj.updatedAt : new Date().toISOString(),
+      defaultLang: safeObj.defaultLang === "en" ? "en" : "it",
       i18n: {
-        it: { ...base.i18n.it, ...(parsed.i18n?.it || {}) },
-        en: { ...base.i18n.en, ...(parsed.i18n?.en || {}) }
+        it: { ...base.i18n.it, ...(safeObj.i18n?.it || {}) },
+        en: { ...base.i18n.en, ...(safeObj.i18n?.en || {}) }
       },
       sections: {
         generator: {
           ...base.sections.generator,
-          ...(parsed.sections?.generator || {})
+          ...(safeObj.sections?.generator || {})
         },
         vault: {
-          keypairs: Array.isArray(parsed.sections?.vault?.keypairs)
-            ? parsed.sections.vault.keypairs
+          keypairs: Array.isArray(safeObj.sections?.vault?.keypairs)
+            ? safeObj.sections.vault.keypairs
             : []
         }
       }
     };
   }
 
-  async function handleSaveJson() {
-    const now = new Date();
-    appState.version = formatTimestampVersion(now);
-    appState.updatedAt = now.toISOString();
-    appState.defaultLang = currentLang;
-    appState.sections.generator.defaultAlgorithm = $("key-algo").value;
+  async function writeWithFilePicker(jsonString, suggestedName) {
+    let handle = activeFileHandle;
 
-    renderAll();
-
-    const jsonString = JSON.stringify(appState, null, 2);
-    const suggestedName = `krabbler-${appState.version}.json`;
-
-    if (typeof window.showSaveFilePicker === "function") {
+    if (handle) {
       try {
-        const handle =
-          activeFileHandle ||
-          (await window.showSaveFilePicker({
-            suggestedName,
-            types: [
-              {
-                description: "JSON File",
-                accept: { "application/json": [".json"] }
-              }
-            ]
-          }));
         const writable = await handle.createWritable();
         await writable.write(jsonString);
         await writable.close();
-        activeFileHandle = handle;
-        showBanner(`File salvato con versione ${appState.version}`, "success");
-        return;
+        return true;
       } catch (err) {
-        if (err && err.name === "AbortError") return;
+        if (err && err.name === "AbortError") {
+          return false;
+        }
+        activeFileHandle = null;
+        handle = null;
       }
     }
 
-    const blob = new Blob([jsonString], { type: "application/json" });
+    if (!handle) {
+      handle = await window.showSaveFilePicker({
+        suggestedName,
+        types: [
+          {
+            description: "JSON File",
+            accept: { "application/json": [".json"] }
+          }
+        ]
+      });
+      const writable = await handle.createWritable();
+      await writable.write(jsonString);
+      await writable.close();
+      activeFileHandle = handle;
+      return true;
+    }
+
+    return false;
+  }
+
+  function downloadJsonBlob(jsonString, filename) {
+    const blob = new Blob([jsonString], { type: "application/json;charset=utf-8" });
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url;
-    a.download = suggestedName;
+    a.download = filename;
+    a.rel = "noopener";
     document.body.appendChild(a);
     a.click();
-    a.remove();
-    URL.revokeObjectURL(url);
-    showBanner(`JSON scaricato (${suggestedName})`, "success");
+    setTimeout(() => {
+      a.remove();
+      URL.revokeObjectURL(url);
+    }, 250);
+  }
+
+  async function handleSaveJson() {
+    try {
+      const now = new Date();
+      const nextVersion = formatTimestampVersion(now);
+
+      appState = normalizeImportedJson(appState);
+      appState.version = nextVersion;
+      appState.updatedAt = now.toISOString();
+      appState.defaultLang = currentLang;
+      appState.sections.generator.defaultAlgorithm = $("key-algo").value || "ECDSA-P256";
+
+      renderAll();
+
+      const jsonString = JSON.stringify(appState, null, 2);
+      const suggestedName = `krabbler-${nextVersion}.json`;
+
+      const canUseFilePicker =
+        typeof window.showSaveFilePicker === "function" && window.self === window.top;
+
+      if (canUseFilePicker) {
+        try {
+          const saved = await writeWithFilePicker(jsonString, suggestedName);
+          if (saved) {
+            showBanner(`File salvato con versione ${nextVersion}`, "success");
+            return;
+          }
+          showBanner("Salvataggio JSON annullato.", "info");
+          return;
+        } catch (pickerErr) {
+          if (pickerErr && pickerErr.name === "AbortError") {
+            showBanner("Salvataggio JSON annullato.", "info");
+            return;
+          }
+          downloadJsonBlob(jsonString, suggestedName);
+          showBanner(`JSON scaricato tramite download (${suggestedName})`, "success");
+          return;
+        }
+      }
+
+      downloadJsonBlob(jsonString, suggestedName);
+      showBanner(`JSON scaricato (${suggestedName})`, "success");
+    } catch (err) {
+      showBanner(`Errore durante il salvataggio del JSON: ${err.message}`, "error");
+    }
   }
 
   async function init() {

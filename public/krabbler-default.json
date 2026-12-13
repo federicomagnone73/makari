@@ -1,0 +1,59 @@
+{
+  "version": "20261211.163400",
+  "updatedAt": "2026-12-11T16:34:00Z",
+  "defaultLang": "it",
+  "i18n": {
+    "it": {
+      "appTitle": "krabbler",
+      "navGenerator": "Generatore",
+      "navVault": "Coppie Salvate",
+      "navIo": "JSON & Backup",
+      "installPwa": "Installa PWA",
+      "secGenTitle": "Genera Coppia Crittografica",
+      "secGenDesc": "Generazione locale tramite Web Crypto API. Nessuna chiave lascia il dispositivo.",
+      "lblKeyName": "Etichetta / Nome Chiave",
+      "lblKeyAlgo": "Algoritmo",
+      "btnGenerate": "Genera Coppia",
+      "lblPubPreview": "Chiave Pubblica (SPKI / PEM)",
+      "lblPrivPreview": "Chiave Privata (PKCS#8 / PEM)",
+      "secVaultTitle": "Coppie Crittografiche nel File",
+      "secVaultDesc": "Gestisci le coppie caricate o appena generate prima di salvare il file JSON.",
+      "emptyVaultMsg": "Nessuna coppia presente. Generane una o importa un JSON.",
+      "secIoTitle": "Gestione File JSON & Versioning",
+      "secIoDesc": "Ogni salvataggio aggiorna automaticamente la versione al formato YYYYMMDD.HHmmss.",
+      "lblImportJson": "Carica JSON",
+      "btnSaveJson": "Salva JSON",
+      "btnResetDefault": "Ripristina Template"
+    },
+    "en": {
+      "appTitle": "krabbler",
+      "navGenerator": "Generator",
+      "navVault": "Saved Keypairs",
+      "navIo": "JSON & Backup",
+      "installPwa": "Install PWA",
+      "secGenTitle": "Generate Cryptographic Keypair",
+      "secGenDesc": "Local generation via Web Crypto API. No private key ever leaves your device.",
+      "lblKeyName": "Key Label / Name",
+      "lblKeyAlgo": "Algorithm",
+      "btnGenerate": "Generate Keypair",
+      "lblPubPreview": "Public Key (SPKI / PEM)",
+      "lblPrivPreview": "Private Key (PKCS#8 / PEM)",
+      "secVaultTitle": "Cryptographic Keypairs in File",
+      "secVaultDesc": "Manage loaded or newly generated keypairs before saving the JSON file.",
+      "emptyVaultMsg": "No keypairs found. Generate one or import a JSON file.",
+      "secIoTitle": "JSON File & Versioning",
+      "secIoDesc": "Every save automatically updates the version to YYYYMMDD.HHmmss.",
+      "lblImportJson": "Load JSON",
+      "btnSaveJson": "Save JSON",
+      "btnResetDefault": "Reset Template"
+    }
+  },
+  "sections": {
+    "generator": {
+      "defaultAlgorithm": "ECDSA-P256"
+    },
+    "vault": {
+      "keypairs": []
+    }
+  }
+}

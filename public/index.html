@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#001f3f" />
+  <title>krabbler — Gestione Chiavi Crittografiche</title>
+  <link rel="manifest" href="manifest.json" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="navbar">
+    <div class="navbar-brand">
+      <span class="brand-title" id="ui-app-title">krabbler</span>
+      <span class="version-badge" id="ui-version-badge">v00000000.000000</span>
+    </div>
+
+    <button class="hamburger" id="hamburger-btn" aria-label="Menu" aria-expanded="false">
+      <span></span>
+      <span></span>
+      <span></span>
+    </button>
+
+    <nav class="nav-menu" id="nav-menu">
+      <a href="#section-generator" class="nav-link" id="nav-generator">Generatore</a>
+      <a href="#section-vault" class="nav-link" id="nav-vault">Coppie Salvate</a>
+      <a href="#section-io" class="nav-link" id="nav-io">JSON &amp; Backup</a>
+      <select id="lang-selector" class="lang-select" aria-label="Lingua">
+        <option value="it">IT</option>
+        <option value="en">EN</option>
+      </select>
+      <button type="button" class="btn-install hidden" id="install-pwa-btn">Installa PWA</button>
+    </nav>
+  </header>
+
+  <main class="container">
+    <div id="status-banner" class="status-banner hidden" role="status"></div>
+
+    <!-- Sezione 1: Generazione Coppia Chiavi -->
+    <section id="section-generator" class="card">
+      <h2 id="sec-gen-title">Genera Coppia Crittografica</h2>
+      <p class="subtitle" id="sec-gen-desc">
+        Generazione locale tramite Web Crypto API. Nessuna chiave lascia il dispositivo.
+      </p>
+
+      <div class="form-grid">
+        <div class="form-group">
+          <label for="key-label" id="lbl-key-name">Etichetta / Nome Chiave</label>
+          <input type="text" id="key-label" placeholder="es. produzione-api-2026" />
+        </div>
+
+        <div class="form-group">
+          <label for="key-algo" id="lbl-key-algo">Algoritmo</label>
+          <select id="key-algo">
+            <option value="ECDSA-P256">ECDSA (Curva P-256 / SHA-256)</option>
+            <option value="RSA-OAEP-2048">RSA-OAEP (2048 bit / SHA-256)</option>
+            <option value="RSA-OAEP-4096">RSA-OAEP (4096 bit / SHA-256)</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="actions-row">
+        <button type="button" class="btn btn-primary" id="btn-generate">Genera Coppia</button>
+      </div>
+
+      <div id="latest-preview" class="preview-box hidden">
+        <div class="key-block">
+          <div class="key-header">
+            <strong id="lbl-pub-preview">Chiave Pubblica (SPKI / PEM)</strong>
+            <div class="actions-row">
+              <button type="button" class="btn btn-small" data-copy="preview-pub">Copia</button>
+              <button type="button" class="btn btn-small btn-secondary" id="btn-save-preview-pub">Salva .pem</button>
+            </div>
+          </div>
+          <textarea id="preview-pub" readonly rows="5"></textarea>
+        </div>
+
+        <div class="key-block">
+          <div class="key-header">
+            <strong id="lbl-priv-preview">Chiave Privata (PKCS#8 / PEM)</strong>
+            <div class="actions-row">
+              <button type="button" class="btn btn-small" data-copy="preview-priv">Copia</button>
+              <button type="button" class="btn btn-small btn-secondary" id="btn-save-preview-priv">Salva .pem</button>
+            </div>
+          </div>
+          <textarea id="preview-priv" readonly rows="7"></textarea>
+        </div>
+      </div>
+    </section>
+
+    <!-- Sezione 2: Elenco Coppie nel JSON -->
+    <section id="section-vault" class="card">
+      <div class="card-header-row">
+        <div>
+          <h2 id="sec-vault-title">Coppie Crittografiche nel File</h2>
+          <p class="subtitle" id="sec-vault-desc">
+            Gestisci le coppie caricate o appena generate prima di salvare il file JSON.
+          </p>
+        </div>
+        <span class="counter-pill" id="keys-count">0</span>
+      </div>
+
+      <div id="keys-list" class="keys-list">
+        <p class="empty-state" id="empty-vault-msg">Nessuna coppia presente. Generane una o importa un JSON.</p>
+      </div>
+    </section>
+
+    <!-- Sezione 3: Import / Export JSON con versioning -->
+    <section id="section-io" class="card">
+      <h2 id="sec-io-title">Gestione File JSON &amp; Versioning</h2>
+      <p class="subtitle" id="sec-io-desc">
+        Ogni salvataggio aggiorna automaticamente la versione al formato YYYYMMDD.HHmmss.
+      </p>
+
+      <div class="actions-row">
+        <label for="json-file-input" class="btn btn-secondary file-label" id="lbl-import-json">
+          Carica JSON
+        </label>
+        <input type="file" id="json-file-input" accept=".json,application/json" class="hidden" />
+
+        <button type="button" class="btn btn-primary" id="btn-save-json">Salva JSON</button>
+        <button type="button" class="btn btn-outline" id="btn-reset-default">Ripristina Template</button>
+      </div>
+    </section>
+  </main>
+
+  <script src="app.js"></script>
+</body>
+</html>
